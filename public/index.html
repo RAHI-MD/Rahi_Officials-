@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rahi Bot — link your WhatsApp</title>
+<meta name="description" content="Pick a server, enter your WhatsApp number, type the code. Your Rahi Bot is live in about a minute.">
+<meta name="theme-color" content="#040605">
+<meta property="og:image" content="/logo.jpg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+:root{
+  --ink:#040605;          /* page black from the logo */
+  --panel:rgba(12,22,14,.62);
+  --edge:#1d3d24;
+  --neon:#39ff5a;         /* logo green: lit keys, primary action */
+  --gold:#f7c04a;         /* crown gold: current step, timer */
+  --silver:#e9f2ea;       /* lettering silver */
+  --mist:#9ccaa3;
+  --bad:#ff6b6b;
+  --head:"Arial Black","Segoe UI Black","Helvetica Neue",Impact,sans-serif;
+  --sans:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{
+  margin:0;min-height:100vh;color:var(--silver);background:var(--ink);
+  font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden;
+  background-image:
+    radial-gradient(50rem 32rem at 50% -8%, rgba(57,255,90,.20), transparent 62%),
+    radial-gradient(34rem 26rem at 100% 70%, rgba(57,255,90,.08), transparent 60%),
+    radial-gradient(34rem 26rem at 0% 90%, rgba(247,192,74,.06), transparent 60%);
+}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:10px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 20px}
+
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:20px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;white-space:nowrap;font:italic 900 19px var(--head);letter-spacing:.02em}
+.brand img{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px var(--edge),0 0 14px rgba(57,255,90,.4)}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{text-decoration:none;font-size:14px;padding:8px 15px;border-radius:999px;border:1px solid var(--edge);color:var(--mist);background:rgba(255,255,255,.02);transition:all .2s}
+nav a:hover{border-color:var(--neon);color:var(--silver);box-shadow:0 0 16px rgba(57,255,90,.25)}
+
+/* ── hero: the logo sits inside a slowly turning neon ring ── */
+.hero{text-align:center;padding:14px 0 6px}
+.orb{position:relative;width:clamp(210px,38vw,300px);aspect-ratio:1;margin:0 auto 26px;display:grid;place-items:center}
+.orb::before{ /* turning ring */
+  content:"";position:absolute;inset:-12px;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 55%,var(--neon) 80%,#fff 90%,transparent 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+          mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));
+  animation:spin 6s linear infinite;filter:drop-shadow(0 0 8px var(--neon));
+}
+.orb::after{content:"";position:absolute;inset:-40px;border-radius:50%;background:radial-gradient(circle,rgba(57,255,90,.28),transparent 68%);z-index:-1}
+.orb img{width:100%;height:100%;border-radius:50%;display:block;box-shadow:0 18px 50px rgba(0,0,0,.7)}
+@keyframes spin{to{transform:rotate(360deg)}}
+h1{
+  font:italic 900 clamp(32px,6.4vw,58px)/1.05 var(--head);letter-spacing:-.01em;margin:0 auto 14px;max-width:16ch;text-wrap:balance;
+  background:linear-gradient(180deg,#fff 18%,#b9c9bc 62%,#7f9283 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.6));
+}
+.lede{color:var(--mist);font-size:18px;max-width:40ch;margin:0 auto 18px}
+.live{display:inline-flex;align-items:center;gap:9px;font-size:14px;color:var(--mist);margin:0 0 24px;padding:7px 14px;border:1px solid var(--edge);border-radius:999px;background:rgba(0,0,0,.35)}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--neon);box-shadow:0 0 10px var(--neon);animation:ping 2.4s infinite}
+@keyframes ping{50%{opacity:.35}}
+
+/* ── the card: tilts toward the pointer ── */
+.stage{perspective:1200px;padding:0 0 28px}
+.card{
+  max-width:600px;margin:0 auto;text-align:left;position:relative;padding:28px;border-radius:26px;
+  background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--edge);
+  box-shadow:0 30px 70px rgba(0,0,0,.65),0 0 0 1px rgba(57,255,90,.06),inset 0 1px 0 rgba(255,255,255,.07);
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out;
+}
+.card h2{font:italic 900 24px/1.2 var(--head);margin:0 0 4px}
+.card p.sub{margin:0 0 22px;color:var(--mist);font-size:15px}
+label,legend{display:block;font-size:15px;font-weight:600;margin-bottom:10px;padding:0}
+
+/* server keys: real keycaps with an LED */
+.srvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:11px 10px;padding-bottom:6px}
+.srv{
+  position:relative;aspect-ratio:1.1;border:0;border-radius:13px;cursor:pointer;color:var(--silver);
+  font:800 19px var(--mono);display:grid;place-items:center;padding-bottom:6px;
+  background:linear-gradient(180deg,#2c322e,#181c19);
+  box-shadow:0 5px 0 #070908,0 9px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);
+  transition:transform .08s,box-shadow .08s,background .2s;
+}
+.srv:hover:not(:disabled){background:linear-gradient(180deg,#38403a,#1d221e)}
+.srv:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #070908,0 3px 6px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+.srv:disabled{opacity:.38;cursor:not-allowed}
+.srv[aria-pressed="true"]{
+  color:#032109;background:linear-gradient(180deg,#7bff90,#2fd84f);
+  transform:translateY(3px);box-shadow:0 2px 0 #0e5a1f,0 0 26px rgba(57,255,90,.55),inset 0 1px 0 rgba(255,255,255,.55);
+}
+.srv i{position:absolute;top:7px;left:50%;width:14px;height:4px;margin-left:-7px;border-radius:2px;background:#4a554d}
+.srv.on i{background:var(--neon);box-shadow:0 0 8px var(--neon)}
+.srv.off i{background:var(--bad);box-shadow:0 0 6px var(--bad)}
+.srv.chk i{background:var(--gold);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.srv small{position:absolute;bottom:6px;left:0;right:0;text-align:center;font:700 11px var(--sans);color:var(--neon)}
+.srv[aria-pressed="true"] small{color:#06310f}
+.srvinfo{font-size:14px;color:var(--mist);margin:12px 0 0;min-height:21px}
+.srvinfo b{color:var(--silver);font-weight:600}
+.servers{border:0;padding:0;margin:0 0 22px}
+
+.field{display:flex;align-items:center;background:rgba(0,0,0,.55);border:2px solid var(--edge);border-radius:14px;transition:border-color .2s,box-shadow .2s}
+.field:focus-within{border-color:var(--neon);box-shadow:0 0 0 4px rgba(57,255,90,.14)}
+.field.err{border-color:var(--bad)}
+.field span{padding:0 4px 0 16px;color:var(--mist);font-size:20px}
+input{flex:1;min-width:0;background:transparent;border:0;color:var(--silver);font:700 20px/1 var(--mono);padding:17px 16px 17px 4px;letter-spacing:.04em}
+input:focus{outline:none}
+input::placeholder{color:#4d7a56;font-weight:400}
+.hint{font-size:14px;color:var(--mist);margin:8px 0 0}
+.msg{min-height:22px;font-size:14px;margin:10px 0 0;color:var(--bad)}
+button.go{
+  width:100%;margin-top:6px;border:0;border-radius:15px;padding:17px;cursor:pointer;color:#02150a;font:800 17px var(--sans);
+  background:linear-gradient(180deg,#7bff90,#2fd84f);
+  box-shadow:0 5px 0 #0e5a1f,0 10px 26px rgba(57,255,90,.35),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .08s,box-shadow .08s,filter .2s;
+}
+button.go:hover{filter:brightness(1.07)}
+button.go:active{transform:translateY(4px);box-shadow:0 1px 0 #0e5a1f,0 4px 10px rgba(57,255,90,.3)}
+button.go:disabled{opacity:.6;cursor:progress}
+
+/* code view */
+.codeview,.done-view{display:none}
+.card.has-code .form,.card.is-done .form{display:none}
+.card.has-code .codeview{display:block}
+.tiles{display:flex;justify-content:center;gap:7px;margin:6px 0 20px;perspective:600px}
+.tile{
+  width:clamp(34px,9.5vw,52px);aspect-ratio:3/4;display:grid;place-items:center;border-radius:11px;
+  background:linear-gradient(180deg,#fff,#cfdcd1);color:#061109;font:800 clamp(22px,6.2vw,32px) var(--mono);
+  box-shadow:0 5px 0 #6f8574,0 12px 20px rgba(0,0,0,.5),0 0 22px rgba(57,255,90,.25);
+  transform:rotateX(-90deg);animation:flip .5s cubic-bezier(.2,.8,.3,1) forwards;animation-delay:calc(var(--i) * 70ms);
+}
+.tile.gap{margin-right:14px}
+@keyframes flip{to{transform:none}}
+.timer{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mist);font-size:14px;margin-bottom:20px}
+.bar{width:130px;height:5px;border-radius:3px;background:var(--edge);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left;transition:transform 1s linear}
+.row{display:flex;gap:10px}
+.row button{flex:1;border-radius:13px;padding:14px;font:700 15px var(--sans);cursor:pointer;border:1px solid var(--edge);background:rgba(255,255,255,.03);color:var(--silver);transition:border-color .2s}
+.row button:hover{border-color:var(--neon)}
+.row button.main{background:linear-gradient(180deg,#7bff90,#2fd84f);border-color:transparent;color:#02150a}
+.how{margin:22px 0 0;padding:18px 18px 18px 36px;background:rgba(0,0,0,.45);border-radius:14px;font-size:15px;color:var(--mist)}
+.how li{margin:4px 0}.how strong{color:var(--silver);font-weight:600}
+.wait{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--mist);font-size:14px}
+.spin{width:16px;height:16px;border-radius:50%;border:3px solid var(--edge);border-top-color:var(--gold);animation:rot .9s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+.card.is-done .done-view{display:block;text-align:center;padding:12px 0 4px}
+.check{width:74px;height:74px;margin:0 auto 14px}
+.check circle{fill:none;stroke:var(--neon);stroke-width:4;stroke-dasharray:190;stroke-dashoffset:190;animation:draw .6s .1s ease forwards}
+.check path{fill:none;stroke:var(--neon);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;stroke-dashoffset:50;animation:draw .4s .55s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.done-view code{font-family:var(--mono);background:rgba(0,0,0,.55);padding:2px 8px;border-radius:6px;color:var(--neon)}
+
+/* progress: a horizontal road under the card */
+.road{list-style:none;margin:0 auto;padding:0;max-width:600px;display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.road li{position:relative;padding:34px 8px 0;color:var(--mist);font-size:14px;transition:color .3s}
+.road li b{display:block;color:var(--silver);font-size:15px;font-weight:600}
+.road li::after{content:"";position:absolute;left:50%;top:2px;width:20px;height:20px;margin-left:-10px;border-radius:50%;border:3px solid var(--edge);background:var(--ink);transition:all .3s}
+.road li::before{content:"";position:absolute;left:50%;top:10px;width:100%;height:3px;background:repeating-linear-gradient(90deg,var(--edge) 0 7px,transparent 7px 12px)}
+.road li:last-child::before{display:none}
+.road li.now::after{border-color:var(--gold);background:var(--gold);box-shadow:0 0 0 6px rgba(247,192,74,.2)}
+.road li.done::after{border-color:var(--neon);background:var(--neon);box-shadow:0 0 12px var(--neon)}
+.road li.done::before{background:var(--neon)}
+
+.get{padding:54px 0 34px}
+.get h2{font:italic 900 26px var(--head);margin:0 0 20px;text-align:center}
+.get ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.get li{padding:18px;border-radius:18px;background:var(--panel);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.get li b{display:block;font-size:16px;margin-bottom:4px}
+.get li span{color:var(--mist);font-size:14px}
+footer{padding:22px 0 40px;text-align:center;color:#6e9b75;font-size:14px;border-top:1px solid var(--edge)}
+footer p{margin:0}
+
+
+/* ───────── round 2: more motion + depth ───────── */
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+::selection{background:var(--neon);color:#031a07}
+html{scrollbar-color:#1d5a2a var(--ink)}
+
+/* road-like grid floor + rising embers sit behind everything */
+.floor{
+  position:fixed;left:-50%;right:-50%;bottom:0;height:52vh;z-index:-1;pointer-events:none;opacity:.55;
+  background-image:linear-gradient(rgba(57,255,90,.45) 1px,transparent 1px),linear-gradient(90deg,rgba(57,255,90,.45) 1px,transparent 1px);
+  background-size:64px 64px;transform:perspective(520px) rotateX(66deg);transform-origin:50% 100%;
+  -webkit-mask-image:linear-gradient(transparent,#000 85%);mask-image:linear-gradient(transparent,#000 85%);
+  animation:grid 2.2s linear infinite;
+}
+@keyframes grid{to{background-position:0 64px}}
+#embers{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+
+/* entrance: one orchestrated sequence on load */
+.rise{animation:rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * 110ms)}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+.orb{animation:fade 1s both,float 6s ease-in-out 1s infinite}
+@keyframes fade{from{opacity:0;transform:scale(.88)}}
+@keyframes float{50%{transform:translateY(-10px)}}
+.orb img{transition:transform .3s}
+
+/* headline: a light sweeps across the silver lettering */
+h1{
+  background:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) 160% 0/260% 100% no-repeat,
+             linear-gradient(180deg,#fff 18%,#b9c9bc 62%,#7f9283 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:rise .8s cubic-bezier(.2,.8,.2,1) both,shine 7s ease-in-out 1.6s infinite;
+}
+@keyframes shine{0%{background-position:160% 0,0 0}35%,100%{background-position:-60% 0,0 0}}
+
+/* card: a neon light runs around its border */
+.card::before{
+  content:"";position:absolute;inset:-1px;border-radius:27px;padding:2px;pointer-events:none;
+  background:conic-gradient(from var(--a),transparent 0 62%,var(--neon) 86%,#fff 93%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+          mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  animation:borderRun 5s linear infinite;filter:drop-shadow(0 0 6px var(--neon));
+}
+@keyframes borderRun{to{--a:360deg}}
+
+/* primary button: shine on hover */
+button.go{position:relative;overflow:hidden}
+button.go::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;transform:skewX(-20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transition:left .6s}
+button.go:hover::after{left:130%}
+
+/* connected counter pulses when it changes */
+.live{box-shadow:0 0 22px rgba(57,255,90,.12)}
+.get li{transition:transform .25s,border-color .25s,box-shadow .25s}
+.get li:hover{transform:translateY(-4px);border-color:var(--neon);box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 22px rgba(57,255,90,.18)}
+@media (max-width:520px){.floor{height:34vh}}
+@media (prefers-reduced-motion:reduce){.floor,#embers{display:none}.card::before{animation:none}}
+
+
+
+/* music player (hidden until public/music.json lists songs) */
+.player{position:fixed;left:16px;bottom:16px;z-index:5;display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;
+  background:rgba(8,16,10,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--edge);box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 22px rgba(57,255,90,.12);max-width:calc(100vw - 32px)}
+.player[hidden]{display:none}
+.pbtn{width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;color:#02150a;background:linear-gradient(180deg,#7bff90,#2fd84f);
+  box-shadow:0 4px 0 #0e5a1f,inset 0 1px 0 rgba(255,255,255,.55);transition:transform .08s,box-shadow .08s;flex:none}
+.pbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #0e5a1f}
+.pbtn svg{width:20px;height:20px;fill:currentColor}
+.pbtn .pp{display:none}.player.on .pbtn .pl{display:none}.player.on .pbtn .pp{display:block}
+.eq{display:flex;align-items:flex-end;gap:3px;height:20px;flex:none}
+.eq i{width:3px;height:30%;background:var(--neon);border-radius:2px;box-shadow:0 0 6px var(--neon)}
+.player.on .eq i{animation:eq .9s ease-in-out infinite}
+.player.on .eq i:nth-child(2){animation-delay:.2s}.player.on .eq i:nth-child(3){animation-delay:.4s}.player.on .eq i:nth-child(4){animation-delay:.1s}
+@keyframes eq{50%{height:100%}}
+.ptxt{min-width:0;display:grid;line-height:1.25}
+.ptxt b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.ptxt span{font-size:12px;color:var(--mist)}
+.pnext{background:transparent;border:1px solid var(--edge);color:var(--silver);width:34px;height:34px;border-radius:50%;cursor:pointer;display:grid;place-items:center;flex:none;transition:border-color .2s}
+.pnext:hover{border-color:var(--neon)}
+.pnext svg{width:16px;height:16px;fill:currentColor}
+@media (max-width:520px){.ptxt b{max-width:96px}.player{left:10px;bottom:10px}}
+@media (prefers-reduced-motion:reduce){.player.on .eq i{animation:none;height:70%}}
+
+/* developer card */
+.devpic{width:124px;height:124px;margin:0 auto 14px;border-radius:50%;position:relative;padding:4px;
+  background:conic-gradient(from var(--a),transparent 0 55%,var(--neon) 82%,#fff 92%,transparent);animation:borderRun 5s linear infinite;
+  filter:drop-shadow(0 0 12px rgba(57,255,90,.45))}
+.devpic img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:3px solid var(--ink)}
+
+.dev{padding:6px 0 44px;text-align:center}
+.devcard{max-width:600px;margin:0 auto;padding:26px 22px 24px;border-radius:22px;background:var(--panel);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 20px 50px rgba(0,0,0,.5)}
+.devcard p{margin:0;color:var(--mist);font-size:15px}
+.devcard h2{font:italic 900 clamp(24px,5vw,32px)/1.1 var(--head);margin:4px 0 18px;background:linear-gradient(180deg,#fff,#9fb3a3);-webkit-background-clip:text;background-clip:text;color:transparent}
+.keys{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.key{
+  display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--silver);padding:14px 20px;border-radius:14px;
+  font:700 17px var(--mono);letter-spacing:.03em;background:linear-gradient(180deg,#2c322e,#181c19);
+  box-shadow:0 5px 0 #070908,0 9px 14px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .08s,box-shadow .08s,background .2s;
+}
+.key svg{width:20px;height:20px;flex:none;fill:currentColor}
+.key:hover{background:linear-gradient(180deg,#38403a,#1d221e)}
+.key:active{transform:translateY(4px);box-shadow:0 1px 0 #070908,0 3px 6px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+.key.wa svg{color:var(--neon)}
+.key.tg{background:linear-gradient(180deg,#7bff90,#2fd84f);color:#02150a;box-shadow:0 5px 0 #0e5a1f,0 10px 24px rgba(57,255,90,.3),inset 0 1px 0 rgba(255,255,255,.55);font-family:var(--sans);font-weight:800}
+.key.tg:active{box-shadow:0 1px 0 #0e5a1f,0 4px 10px rgba(57,255,90,.3)}
+.keys + .keys{margin-top:14px}
+.call{display:inline-block;margin-top:14px;font-size:14px;color:var(--mist)}
+.call a{color:var(--silver)}
+
+@media (max-width:860px){.get ul{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.card{padding:22px}.get ul{grid-template-columns:1fr}.lede{font-size:16px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0ms!important;transition-duration:.01ms!important}
+  .tile{transform:none}
+}
+</style>
+</head>
+<body>
+<canvas id="embers" aria-hidden="true"></canvas>
+<div class="floor" aria-hidden="true"></div>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/" aria-label="Rahi Bot home"><img src="/logo-small.jpg" width="34" height="34" alt="">RAHI BOT</a>
+    <nav id="links" aria-label="Community"><a id="tgLink" href="https://t.me/Rahi_106" target="_blank" rel="noopener">Telegram</a></nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="orb"><img src="/logo.jpg" width="720" height="720" alt="Rahi Bot logo: a crowned character pointing at you with the WhatsApp icon"></div>
+      <h1 style="--d:1">Link your WhatsApp. Your bot is live in a minute.</h1>
+      <p class="lede rise" style="--d:2">No QR code and no second phone. Pick a server, get an 8-character code, type it into WhatsApp.</p>
+      <p class="live rise" style="--d:3" id="live" hidden><i></i><span id="liveText"></span></p>
+    </section>
+
+    <div class="stage">
+      <div class="card rise" style="--d:4" id="card">
+        <div class="form">
+          <h2>Get your pairing code</h2>
+          <p class="sub">The code works for about 2 minutes.</p>
+          <form id="f" novalidate>
+            <fieldset class="servers">
+              <legend>Choose a server</legend>
+              <div class="srvgrid" id="srvgrid" role="group" aria-label="Servers"></div>
+              <p class="srvinfo" id="srvinfo" aria-live="polite">Checking servers…</p>
+            </fieldset>
+            <label for="num">WhatsApp number</label>
+            <div class="field" id="field">
+              <span aria-hidden="true">+</span>
+              <input id="num" name="number" inputmode="numeric" autocomplete="tel" placeholder="8801XXXXXXXXX" maxlength="20" aria-describedby="hint err" required>
+            </div>
+            <p class="hint" id="hint">Country code first, digits only. Bangladesh numbers start with 880.</p>
+            <p class="msg" id="err" role="alert"></p>
+            <button class="go" id="goBtn" type="submit">Get pairing code</button>
+          </form>
+        </div>
+
+        <div class="codeview">
+          <h2>Your pairing code</h2>
+          <p class="sub" id="forNum"></p>
+          <div class="tiles" id="tiles" aria-live="polite"></div>
+          <div class="timer"><div class="bar"><i id="barFill"></i></div><span id="clock">2:00</span></div>
+          <div class="row">
+            <button type="button" class="main" id="copyBtn">Copy code</button>
+            <button type="button" id="againBtn">Use another number</button>
+          </div>
+          <ol class="how">
+            <li>Open <strong>WhatsApp</strong> on the phone with this number.</li>
+            <li>Go to <strong>Settings, then Linked devices</strong>.</li>
+            <li>Tap <strong>Link a device</strong>, then <strong>Link with phone number instead</strong>.</li>
+            <li>Type the code above.</li>
+          </ol>
+          <div class="wait" id="wait"><div class="spin"></div><span>Waiting for you to enter the code in WhatsApp</span></div>
+        </div>
+
+        <div class="done-view">
+          <svg class="check" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30"/><path d="M23 37l9 9 18-20"/></svg>
+          <h2>Bot connected</h2>
+          <p class="sub" id="doneText"></p>
+          <button class="go" type="button" id="doneBtn" style="margin-top:0">Link another number</button>
+        </div>
+      </div>
+    </div>
+
+    <ol class="road rise" style="--d:5" id="road" aria-label="Progress">
+      <li class="now" data-s="1"><b>Enter your number</b>With country code</li>
+      <li data-s="2"><b>Type the code</b>In WhatsApp, Linked devices</li>
+      <li data-s="3"><b>Bot connected</b>Send .menu to start</li>
+    </ol>
+
+    <section class="get">
+      <h2>What your bot does</h2>
+      <ul>
+        <li><b>Group protection</b><span>Anti-link, anti-spam, anti-bot, anti-bug and warnings.</span></li>
+        <li><b>Group status tools</b><span>Post a status in every group, and delete it again.</span></li>
+        <li><b>Downloaders</b><span>Songs, TikTok, Instagram and Facebook from a link.</span></li>
+        <li><b>Stickers and fun</b><span>Stickers, fonts, games and AI chat.</span></li>
+      </ul>
+    </section>
+
+    <section class="dev" aria-labelledby="devh">
+      <div class="devcard">
+        <div class="devpic"><img src="/developer.jpg" width="400" height="400" alt="Mohammad Rahi, the developer" loading="lazy"></div>
+        <p id="devh">Developer by</p>
+        <h2>MOHAMMAD RAHI</h2>
+        <div class="keys">
+          <a class="key wa" href="https://wa.me/8801711209381" target="_blank" rel="noopener" aria-label="Chat with Mohammad Rahi on WhatsApp, 01711209381"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.200 1 2.200 1.300 2.500 1.500.3.1.5.1.7-.1l1-1.200c.2-.3.4-.2.7-.1l1.900.9c.3.1.5.2.5.3.1.1.1.6-.1 1.200Z"/></svg>01711209381</a>
+          <a class="key wa" href="https://wa.me/8801733727775" target="_blank" rel="noopener" aria-label="Chat with Mohammad Rahi on WhatsApp, 01733727775"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.200 1 2.200 1.300 2.500 1.500.3.1.5.1.7-.1l1-1.200c.2-.3.4-.2.7-.1l1.900.9c.3.1.5.2.5.3.1.1.1.6-.1 1.200Z"/></svg>01733727775</a>
+        </div>
+        <div class="keys">
+          <a class="key tg" href="https://t.me/Rahi_106" target="_blank" rel="noopener" aria-label="Message Mohammad Rahi on Telegram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.5 3.6 2.900 10.800c-1.300.5-1.200 1.200-.2 1.500l4.700 1.500 1.800 5.600c.2.600.1.800.7.800.5 0 .7-.2 1-.5l2.300-2.300 4.800 3.600c.9.500 1.500.2 1.700-.8L22.900 5c.3-1.200-.5-1.800-1.400-1.400ZM9 14l9.500-6c.4-.3.9-.1.5.2L11.200 15l-.3 3.300L9 14Z"/></svg>@Rahi_106</a>
+        </div>
+        <span class="call">Tap a number to chat on WhatsApp, or call <a href="tel:+8801711209381">01711209381</a> or <a href="tel:+8801733727775">01733727775</a>.</span>
+      </div>
+    </section>
+  </main>
+
+  <footer><p>Developer by MOHAMMAD RAHI. Rahi Bot is not affiliated with WhatsApp. Only link a number you own.</p></footer>
+</div>
+
+
+<div class="player" id="player" hidden role="group" aria-label="Music player">
+  <button class="pbtn" id="pBtn" type="button" aria-label="Play music">
+    <svg class="pl" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+    <svg class="pp" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+  </button>
+  <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="ptxt"><b id="pTitle">Music</b><span id="pHint">Tap to play</span></div>
+  <button class="pnext" id="pNext" type="button" aria-label="Next song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l9 6-9 6zM16 6h2v12h-2z"/></svg></button>
+  <audio id="aud" preload="none"></audio>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const card = $("card"), form = $("f"), num = $("num"), err = $("err"), field = $("field"), goBtn = $("goBtn");
+  let timer = null, poll = null, phone = "", rawCode = "";
+
+  // ── servers (edit public/servers.json to add your 15 bot servers) ──
+  let servers = [], sel = -1, base = "";
+  const norm = (u) => (u == null || u === "" ? null : u === "/" ? "" : String(u).replace(/\/+$/, ""));
+  async function probe(s) {
+    if (s.base === null) { s.state = "unset"; return; }
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);
+    try {
+      const d = await (await fetch(s.base + "/api/stats", { signal: ac.signal })).json();
+      s.state = d.ok ? "on" : "off"; s.online = d.online || 0;
+    } catch { s.state = "off"; }
+    clearTimeout(t);
+  }
+  function drawServers() {
+    const g = $("srvgrid"); g.innerHTML = "";
+    servers.forEach((s, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "srv " + (s.state === "on" ? "on" : s.state === "off" ? "off" : s.state === "unset" ? "" : "chk");
+      b.disabled = s.state === "unset" || s.state === "off";
+      b.setAttribute("aria-pressed", i === sel);
+      b.setAttribute("aria-label", s.name + ", " + ({ on: "online", off: "offline", unset: "not set up" }[s.state] || "checking"));
+      b.innerHTML = (i + 1) + "<i></i>" + (s.state === "on" ? "<small>" + s.online + "</small>" : "");
+      b.onclick = () => { sel = i; base = s.base; try { localStorage.setItem("srv", i); } catch {} drawServers(); };
+      g.appendChild(b);
+    });
+    const up = servers.filter((s) => s.state === "on").length, s = servers[sel];
+    $("srvinfo").innerHTML = s
+      ? "<b>" + s.name + "</b> is online with " + s.online + (s.online === 1 ? " number" : " numbers") + ". " + up + " of " + servers.length + " servers online."
+      : (servers.some((x) => x.state === "chk" || !x.state) ? "Checking servers…" : up ? "Pick a server above." : "No server is online right now. Try again in a minute.");
+    const total = servers.reduce((n, x) => n + (x.state === "on" ? x.online : 0), 0);
+    $("live").hidden = false;
+    $("liveText").textContent = total + (total === 1 ? " number" : " numbers") + " connected, " + up + " of " + servers.length + " servers online";
+  }
+  async function loadServers() {
+    let list = [];
+    try { list = await (await fetch("/servers.json", { cache: "no-store" })).json(); } catch {}
+    if (!Array.isArray(list) || !list.length) list = [{ name: "Server 1", url: "/" }];
+    servers = list.slice(0, 30).map((x, i) => ({ name: x.name || "Server " + (i + 1), base: norm(x.url), state: norm(x.url) === null ? "unset" : "chk", online: 0 }));
+    drawServers();
+    await Promise.all(servers.map(probe));
+    if (sel < 0 || servers[sel]?.state !== "on") {
+      let saved = -1; try { saved = +localStorage.getItem("srv"); } catch {}
+      sel = servers[saved]?.state === "on" ? saved : servers.findIndex((x) => x.state === "on");
+      base = sel >= 0 ? servers[sel].base : "";
+    }
+    drawServers();
+  }
+  loadServers();
+  setInterval(async () => { if (document.hidden || card.classList.contains("has-code")) return; await Promise.all(servers.map(probe)); drawServers(); }, 30000);
+
+  const road = (stage) => {
+    document.querySelectorAll("#road li").forEach((li) => {
+      const s = +li.dataset.s;
+      li.className = s < stage ? "done" : s === stage ? "now" : "";
+    });
+  };
+  const fail = (m) => { err.textContent = m; field.classList.toggle("err", !!m); };
+  const stop = () => { clearInterval(timer); clearInterval(poll); timer = poll = null; };
+  const reset = () => {
+    stop(); card.classList.remove("has-code", "is-done");
+    road(1); goBtn.disabled = false; goBtn.textContent = "Get pairing code"; num.focus();
+  };
+
+  // strip everything except digits while typing
+  num.addEventListener("input", () => { num.value = num.value.replace(/\D/g, ""); fail(""); });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const n = num.value.replace(/\D/g, "");
+    if (sel < 0) return fail("Pick a server that is online first.");
+    if (n.length < 7 || n.length > 15) return fail("Enter your full number with country code, for example 8801XXXXXXXXX.");
+    fail(""); goBtn.disabled = true; goBtn.textContent = "Getting your code…";
+    try {
+      const r = await fetch(base + "/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ number: n }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(d.error || "Something went wrong. Check the number and try again.");
+      phone = n;
+      if (d.already) return connected(true);
+      showCode(d.code, d.expiresIn || 120);
+    } catch (x) {
+      fail(x instanceof TypeError ? "Could not reach this server. Pick another server and try again." : x.message);
+      goBtn.disabled = false; goBtn.textContent = "Get pairing code";
+    }
+  });
+
+  function showCode(code, seconds) {
+    rawCode = code.replace(/\W/g, "");
+    $("forNum").textContent = "For +" + phone + " on " + servers[sel].name;
+    const tiles = $("tiles"); tiles.innerHTML = "";
+    [...rawCode].forEach((ch, i) => {
+      const t = document.createElement("div");
+      t.className = "tile" + (i === 3 ? " gap" : "");
+      t.style.setProperty("--i", i); t.textContent = ch;
+      tiles.appendChild(t);
+    });
+    tiles.setAttribute("aria-label", "Pairing code " + [...rawCode].join(" "));
+    card.classList.add("has-code"); road(2);
+
+    let left = seconds; const total = seconds;
+    const tick = () => {
+      $("clock").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+      $("barFill").style.transform = "scaleX(" + Math.max(left / total, 0) + ")";
+      if (left-- <= 0) expired();
+    };
+    tick(); timer = setInterval(tick, 1000);
+    poll = setInterval(check, 3000);
+  }
+
+  async function check() {
+    try {
+      const d = await (await fetch(base + "/api/status/" + phone)).json();
+      if (d.connected) connected(false);
+    } catch {}
+  }
+
+  function connected(already) {
+    stop(); road(4);
+    $("doneText").innerHTML = already
+      ? "+" + phone + " is already linked. Send <code>.menu</code> to see commands."
+      : "+" + phone + " is linked. Send <code>.menu</code> to see commands.";
+    card.classList.remove("has-code"); card.classList.add("is-done");
+  }
+
+  function expired() {
+    stop(); reset();
+    fail("That code expired. Get a new one.");
+  }
+
+  $("copyBtn").addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(rawCode); b.textContent = "Copied"; }
+    catch { b.textContent = rawCode; }
+    setTimeout(() => (b.textContent = "Copy code"), 1800);
+  });
+  $("againBtn").addEventListener("click", reset);
+  $("doneBtn").addEventListener("click", () => { num.value = ""; reset(); });
+
+  // live stats + optional community links
+  fetch("/api/stats").then((r) => r.json()).then((s) => {
+    if (!s.ok) return;
+    if (s.name) document.title = s.name + " — link your WhatsApp";
+    const links = $("links");
+    const safe = (u) => /^https?:\/\//i.test(u);
+    if (safe(s.telegram)) $("tgLink").href = s.telegram;
+    if (safe(s.channel)) links.insertAdjacentHTML("beforeend", '<a href="' + encodeURI(s.channel) + '" rel="noopener">WhatsApp channel</a>');
+  }).catch(() => {});
+
+  // card tilts toward the pointer (mouse only, off when motion is reduced)
+  if (matchMedia("(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)").matches) {
+    const c = $("card");
+    document.addEventListener("pointermove", (e) => {
+      const r = c.getBoundingClientRect(), x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
+      c.style.setProperty("--ry", (x * 4).toFixed(2) + "deg"); c.style.setProperty("--rx", (-y * 4).toFixed(2) + "deg");
+    });
+  }
+
+  // rising green embers (like the fire in the logo)
+  (() => {
+    const cv = $("embers"), ctx = cv.getContext("2d");
+    if (!ctx || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    let W, H, P = [], dpr = Math.min(devicePixelRatio || 1, 1.5);
+    const mk = (fresh) => ({ x: Math.random() * W, y: fresh ? Math.random() * H : H + 10, r: 1 + Math.random() * 2.4, v: 0.25 + Math.random() * 0.7, d: Math.random() * 6.28, a: 0.25 + Math.random() * 0.6 });
+    const size = () => { W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); P = Array.from({ length: Math.min(70, Math.round(W / 18)) }, () => mk(true)); };
+    size(); addEventListener("resize", size);
+    (function tick() {
+      if (!document.hidden) {
+        ctx.clearRect(0, 0, W, H);
+        for (const p of P) {
+          p.y -= p.v; p.d += 0.015; p.x += Math.sin(p.d) * 0.35;
+          if (p.y < -10) Object.assign(p, mk(false));
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+          const fade = Math.min(1, p.y / (H * 0.5)) * p.a;
+          g.addColorStop(0, "rgba(120,255,140," + fade + ")"); g.addColorStop(1, "rgba(57,255,90,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, 6.283); ctx.fill();
+        }
+      }
+      requestAnimationFrame(tick);
+    })();
+  })();
+
+  // background music: songs are listed in public/music.json
+  (async () => {
+    let list = [];
+    try { list = await (await fetch("/music.json", { cache: "no-store" })).json(); } catch {}
+    list = (Array.isArray(list) ? list : []).filter((x) => x && typeof x.file === "string" && x.file.startsWith("/"));
+    if (!list.length) return;
+    const box = $("player"), a = $("aud"), btn = $("pBtn");
+    let i = 0, wantPlay = true, started = false;
+    try { if (localStorage.getItem("music") === "off") wantPlay = false; } catch {}
+    a.volume = 0.5;
+    const show = () => {
+      box.classList.toggle("on", !a.paused);
+      btn.setAttribute("aria-label", a.paused ? "Play music" : "Pause music");
+      $("pHint").textContent = a.paused ? "Tap to play" : "Now playing";
+    };
+    const load = (n) => { i = (n + list.length) % list.length; a.src = list[i].file; $("pTitle").textContent = list[i].title || "Song " + (i + 1); };
+    const play = () => a.play().then(() => { started = true; show(); }).catch(() => show());
+    load(0); box.hidden = false; show();
+    a.addEventListener("play", show); a.addEventListener("pause", show);
+    a.addEventListener("ended", () => { load(i + 1); play(); });
+    btn.addEventListener("click", () => {
+      if (a.paused) { wantPlay = true; try { localStorage.setItem("music", "on"); } catch {} play(); }
+      else { wantPlay = false; try { localStorage.setItem("music", "off"); } catch {} a.pause(); }
+    });
+    $("pNext").addEventListener("click", () => { load(i + 1); wantPlay = true; play(); });
+    // browsers block sound until the visitor touches the page, so start on the first tap
+    if (wantPlay) {
+      play();
+      const first = (e) => { if (started || !wantPlay || btn.contains(e.target)) return; play(); };
+      addEventListener("pointerdown", first, { once: true });
+      addEventListener("keydown", first, { once: true });
+    }
+  })();
+})();
+</script>
+</body>
+</html>

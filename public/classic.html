@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rahi Bot — link your WhatsApp</title>
+<meta property="og:image" content="/logo.jpg">
+<meta name="description" content="Enter your WhatsApp number, get a pairing code, and your Rahi Bot is live in about a minute.">
+<meta name="theme-color" content="#050a06">
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+:root{
+  --dusk:#050a06;        /* page: logo black */
+  --dusk-2:#0b140d;      /* raised surfaces */
+  --dusk-3:#1c3a22;      /* borders, inactive road */
+  --sun:#3dff4f;         /* neon green from the logo: primary action */
+  --gold:#f5b942;        /* crown gold: current step, timer */
+  --paper:#f1fff2;       /* text */
+  --mist:#9fc9a5;        /* secondary text */
+  --ok:#3dff4f;          /* connected */
+  --bad:#ff7a7a;         /* errors */
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{
+  margin:0;min-height:100vh;background:var(--dusk);color:var(--paper);
+  font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(60rem 30rem at 15% -5%, rgba(61,255,79,.16), transparent 60%),
+    radial-gradient(40rem 30rem at 110% 100%, rgba(61,255,79,.10), transparent 60%);
+}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:22px 0}
+.brand{white-space:nowrap;display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--serif);font-weight:700;font-size:22px;letter-spacing:.01em}
+.brand img{width:34px;height:34px;border-radius:50%;box-shadow:0 0 0 2px var(--dusk-3)}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav a{
+  text-decoration:none;font-size:14px;padding:8px 14px;border-radius:999px;
+  border:1px solid var(--dusk-3);color:var(--mist);transition:border-color .2s,color .2s;
+}
+nav a:hover{border-color:var(--sun);color:var(--paper)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:start;padding:28px 0 56px}
+h1{
+  font-family:var(--serif);font-weight:700;font-size:clamp(34px,4.6vw,52px);
+  line-height:1.04;letter-spacing:-.015em;margin:14px 0 18px;text-wrap:balance;
+}
+.lede{color:var(--mist);font-size:18px;max-width:34ch;margin:0 0 30px}
+.live{display:inline-flex;align-items:center;gap:9px;font-size:14px;color:var(--mist);margin:0}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(61,255,79,.6);animation:ping 2.4s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 9px rgba(61,255,79,0)}100%{box-shadow:0 0 0 0 rgba(61,255,79,0)}}
+
+.logo{
+  display:block;width:clamp(200px,28vw,300px);height:auto;aspect-ratio:1;border-radius:50%;margin:0 0 22px;
+  box-shadow:0 0 0 3px rgba(61,255,79,.55),0 0 46px 6px rgba(61,255,79,.35),0 0 120px 20px rgba(61,255,79,.12);
+}
+
+/* the road: shows where you are in the pairing flow */
+.road{list-style:none;margin:0;padding:0;position:relative;display:grid;gap:0}
+.road li{position:relative;padding:0 0 28px 48px;color:var(--mist);transition:color .3s}
+.road li:last-child{padding-bottom:0}
+.road li::before{ /* the path */
+  content:"";position:absolute;left:14px;top:30px;bottom:-2px;width:3px;border-radius:2px;
+  background:repeating-linear-gradient(to bottom,var(--dusk-3) 0 6px,transparent 6px 11px);
+}
+.road li:last-child::before{display:none}
+.road li::after{ /* the stop */
+  content:"";position:absolute;left:5px;top:4px;width:21px;height:21px;border-radius:50%;
+  border:3px solid var(--dusk-3);background:var(--dusk);transition:all .3s;
+}
+.road b{display:block;color:var(--paper);font-weight:600;font-size:17px}
+.road span{font-size:15px}
+.road li.now{color:var(--paper)}
+.road li.now::after{border-color:var(--gold);background:var(--gold);box-shadow:0 0 0 6px rgba(245,185,66,.2)}
+.road li.done::after{border-color:var(--ok);background:var(--ok)}
+.road li.done::before{background:var(--ok)}
+
+/* the card */
+.card{
+  background:var(--dusk-2);border:1px solid var(--dusk-3);border-radius:22px;
+  padding:28px;position:relative;
+}
+.card h2{font-family:var(--serif);font-size:26px;margin:0 0 4px;line-height:1.2}
+.card p.sub{margin:0 0 22px;color:var(--mist);font-size:15px}
+label{display:block;font-size:15px;font-weight:600;margin-bottom:8px}
+.field{display:flex;align-items:center;background:var(--dusk);border:2px solid var(--dusk-3);border-radius:14px;transition:border-color .2s}
+.field:focus-within{border-color:var(--sun)}
+.field.err{border-color:var(--bad)}
+.field span{padding:0 4px 0 16px;color:var(--mist);font-size:20px}
+input{
+  flex:1;min-width:0;background:transparent;border:0;color:var(--paper);
+  font:600 20px/1 var(--mono);padding:17px 16px 17px 4px;letter-spacing:.04em;
+}
+input:focus{outline:none}
+input::placeholder{color:#4f7a56;font-weight:400}
+.hint{font-size:14px;color:var(--mist);margin:8px 0 0}
+.msg{min-height:22px;font-size:14px;margin:10px 0 0;color:var(--bad)}
+button.go{
+  width:100%;margin-top:6px;border:0;border-radius:14px;padding:17px;cursor:pointer;
+  background:var(--sun);color:#02150a;font:700 17px var(--sans);
+  transition:transform .15s,filter .2s;
+}
+button.go:hover{filter:brightness(1.06)}
+button.go:active{transform:translateY(1px)}
+button.go:disabled{opacity:.6;cursor:progress}
+
+/* code tiles */
+.codeview{display:none}
+.card.has-code .form,.card.is-done .form{display:none}
+.card.has-code .codeview{display:block}
+.tiles{display:flex;justify-content:center;gap:7px;margin:6px 0 20px;perspective:600px}
+.tile{
+  box-shadow:0 0 18px rgba(61,255,79,.25);
+  width:clamp(34px,9.5vw,50px);aspect-ratio:3/4;display:grid;place-items:center;
+  background:var(--paper);color:var(--dusk);border-radius:10px;
+  font:700 clamp(22px,6.2vw,32px) var(--mono);
+  transform:rotateX(-90deg);animation:flip .5s cubic-bezier(.2,.8,.3,1) forwards;
+  animation-delay:calc(var(--i) * 70ms);
+}
+.tile.gap{margin-right:14px}
+@keyframes flip{to{transform:none}}
+.timer{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mist);font-size:14px;margin-bottom:18px}
+.bar{width:120px;height:5px;border-radius:3px;background:var(--dusk-3);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left;transition:transform 1s linear}
+.row{display:flex;gap:10px}
+.row button{flex:1;border-radius:12px;padding:14px;font:600 15px var(--sans);cursor:pointer;border:1px solid var(--dusk-3);background:transparent;color:var(--paper);transition:border-color .2s}
+.row button:hover{border-color:var(--sun)}
+.row button.main{background:var(--sun);border-color:var(--sun);color:#02150a}
+.how{margin:22px 0 0;padding:18px 18px 18px 36px;background:var(--dusk);border-radius:14px;font-size:15px;color:var(--mist)}
+.how li{margin:4px 0}
+.how strong{color:var(--paper);font-weight:600}
+.wait{display:flex;align-items:center;gap:10px;margin-top:16px;color:var(--mist);font-size:14px}
+.spin{width:16px;height:16px;border-radius:50%;border:3px solid var(--dusk-3);border-top-color:var(--gold);animation:rot .9s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* success */
+.done-view{display:none;text-align:center;padding:14px 0 6px}
+.card.is-done .codeview{display:none}
+.card.is-done .done-view{display:block}
+.check{width:72px;height:72px;margin:0 auto 14px}
+.check circle{fill:none;stroke:var(--ok);stroke-width:4;stroke-dasharray:190;stroke-dashoffset:190;animation:draw .6s .1s ease forwards}
+.check path{fill:none;stroke:var(--ok);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:50;stroke-dashoffset:50;animation:draw .4s .55s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.done-view h2{margin-bottom:6px}
+.done-view code{font-family:var(--mono);background:var(--dusk);padding:2px 8px;border-radius:6px;color:var(--sun)}
+
+
+/* server picker */
+.servers{margin:0 0 20px}
+.servers legend{font-size:15px;font-weight:600;padding:0;margin-bottom:10px}
+.srvgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.srv{
+  position:relative;aspect-ratio:1.15;border-radius:12px;border:2px solid var(--dusk-3);background:var(--dusk);
+  color:var(--paper);font:700 18px var(--mono);cursor:pointer;display:grid;place-items:center;transition:border-color .2s,transform .15s;
+}
+.srv:hover:not(:disabled){border-color:var(--mist)}
+.srv[aria-pressed="true"]{border-color:var(--sun);box-shadow:0 0 0 3px rgba(61,255,79,.18)}
+.srv:disabled{opacity:.4;cursor:not-allowed}
+.srv small{position:absolute;bottom:6px;left:0;right:0;text-align:center;font:600 11px var(--sans);color:var(--ok)}
+.srv.on{padding-bottom:12px}
+.srv i{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#5b6b5e}
+.srv.on i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.srv.off i{background:var(--bad)}
+.srv.chk i{background:var(--gold);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+.srvinfo{font-size:14px;color:var(--mist);margin:10px 0 0;min-height:21px}
+.srvinfo b{color:var(--paper);font-weight:600}
+
+/* what you get */
+.get{border-top:1px solid var(--dusk-3);padding:44px 0 36px}
+.get h2{font-family:var(--serif);font-size:28px;margin:0 0 22px}
+.get ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:18px 56px}
+.get li b{display:block;font-size:17px;margin-bottom:2px}
+.get li span{color:var(--mist);font-size:15px}
+footer{padding:22px 0 40px;color:#6d9a74;font-size:14px;border-top:1px solid var(--dusk-3)}
+footer p{margin:0}
+
+@media (max-width:860px){
+  .hero{grid-template-columns:1fr;gap:28px}
+  .hero > div:first-child{display:contents}   /* lets the card jump above the road on phones */
+  .logo{order:0;width:min(48vw,176px);margin:0 auto 0}.live{order:0}.hero h1{order:1;margin:0}.lede{order:2;margin:0}
+  .card{order:3}.road{order:4}
+  .lede{max-width:none}
+  .get ul{grid-template-columns:1fr}
+  .card{padding:22px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}
+  .tile{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/" aria-label="Rahi Bot home">
+      <img src="/logo-small.jpg" width="34" height="34" alt="">
+      Rahi Bot
+    </a>
+    <nav id="links" aria-label="Community"></nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <img class="logo" src="/logo.jpg" width="720" height="720" alt="Rahi Bot logo: a crowned character pointing at you, with the WhatsApp icon and the words Rahi Bot, WhatsApp Bot by Rahi">
+        <p class="live" id="live" hidden><i></i><span id="liveText"></span></p>
+        <h1>Link your WhatsApp and your bot is live in a minute.</h1>
+        <p class="lede">No QR code and no second phone. You get an 8-character code and type it into WhatsApp.</p>
+
+        <ol class="road" id="road" aria-label="Progress">
+          <li class="now" data-s="1"><b>Enter your number</b><span>Use your WhatsApp number with country code.</span></li>
+          <li data-s="2"><b>Type the code in WhatsApp</b><span>Linked devices, then Link with phone number.</span></li>
+          <li data-s="3"><b>Bot connected</b><span>You get a message in WhatsApp. Send .menu to start.</span></li>
+        </ol>
+      </div>
+
+      <div class="card" id="card">
+        <div class="form">
+          <h2>Get your pairing code</h2>
+          <p class="sub">The code works for about 2 minutes.</p>
+          <form id="f" novalidate>
+            <fieldset class="servers" style="border:0;padding:0;margin:0 0 20px">
+              <legend>Choose a server</legend>
+              <div class="srvgrid" id="srvgrid" role="group" aria-label="Servers"></div>
+              <p class="srvinfo" id="srvinfo" aria-live="polite">Checking servers…</p>
+            </fieldset>
+            <label for="num">WhatsApp number</label>
+            <div class="field" id="field">
+              <span aria-hidden="true">+</span>
+              <input id="num" name="number" inputmode="numeric" autocomplete="tel" placeholder="8801XXXXXXXXX" maxlength="20" aria-describedby="hint err" required>
+            </div>
+            <p class="hint" id="hint">Country code first, digits only. Bangladesh numbers start with 880.</p>
+            <p class="msg" id="err" role="alert"></p>
+            <button class="go" id="goBtn" type="submit">Get pairing code</button>
+          </form>
+        </div>
+
+        <div class="codeview">
+          <h2>Your pairing code</h2>
+          <p class="sub" id="forNum"></p>
+          <div class="tiles" id="tiles" aria-live="polite"></div>
+          <div class="timer"><div class="bar"><i id="barFill"></i></div><span id="clock">2:00</span></div>
+          <div class="row">
+            <button type="button" class="main" id="copyBtn">Copy code</button>
+            <button type="button" id="againBtn">Use another number</button>
+          </div>
+          <ol class="how">
+            <li>Open <strong>WhatsApp</strong> on the phone with this number.</li>
+            <li>Go to <strong>Settings, then Linked devices</strong>.</li>
+            <li>Tap <strong>Link a device</strong>, then <strong>Link with phone number instead</strong>.</li>
+            <li>Type the code above.</li>
+          </ol>
+          <div class="wait" id="wait"><div class="spin"></div><span>Waiting for you to enter the code in WhatsApp</span></div>
+        </div>
+
+        <div class="done-view">
+          <svg class="check" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30"/><path d="M23 37l9 9 18-20"/></svg>
+          <h2>Bot connected</h2>
+          <p class="sub" id="doneText"></p>
+          <button class="go" type="button" id="doneBtn" style="margin-top:0">Link another number</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="get">
+      <h2>What your bot does</h2>
+      <ul>
+        <li><b>Group protection</b><span>Anti-link, anti-spam, anti-bot, anti-bug and warnings that remove repeat offenders.</span></li>
+        <li><b>Group status tools</b><span>Post a status in one group or every group, and delete it again when you want.</span></li>
+        <li><b>Downloaders</b><span>Songs, TikTok, Instagram and Facebook videos from a link.</span></li>
+        <li><b>Stickers and fun</b><span>Make stickers from images, plus fonts, games and AI chat.</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer><p id="foot">Rahi Bot is not affiliated with WhatsApp. Only link a number you own.</p></footer>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const card = $("card"), form = $("f"), num = $("num"), err = $("err"), field = $("field"), goBtn = $("goBtn");
+  let timer = null, poll = null, phone = "", rawCode = "";
+
+  // ── servers (edit public/servers.json to add your 15 bot servers) ──
+  let servers = [], sel = -1, base = "";
+  const norm = (u) => (u == null || u === "" ? null : u === "/" ? "" : String(u).replace(/\/+$/, ""));
+  async function probe(s) {
+    if (s.base === null) { s.state = "unset"; return; }
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 6000);
+    try {
+      const d = await (await fetch(s.base + "/api/stats", { signal: ac.signal })).json();
+      s.state = d.ok ? "on" : "off"; s.online = d.online || 0;
+    } catch { s.state = "off"; }
+    clearTimeout(t);
+  }
+  function drawServers() {
+    const g = $("srvgrid"); g.innerHTML = "";
+    servers.forEach((s, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "srv " + (s.state === "on" ? "on" : s.state === "off" ? "off" : s.state === "unset" ? "" : "chk");
+      b.disabled = s.state === "unset" || s.state === "off";
+      b.setAttribute("aria-pressed", i === sel);
+      b.setAttribute("aria-label", s.name + ", " + ({ on: "online", off: "offline", unset: "not set up" }[s.state] || "checking"));
+      b.innerHTML = (i + 1) + "<i></i>" + (s.state === "on" ? "<small>" + s.online + "</small>" : "");
+      b.onclick = () => { sel = i; base = s.base; try { localStorage.setItem("srv", i); } catch {} drawServers(); };
+      g.appendChild(b);
+    });
+    const up = servers.filter((s) => s.state === "on").length, s = servers[sel];
+    $("srvinfo").innerHTML = s
+      ? "<b>" + s.name + "</b> is online with " + s.online + (s.online === 1 ? " number" : " numbers") + ". " + up + " of " + servers.length + " servers online."
+      : (servers.some((x) => x.state === "chk" || !x.state) ? "Checking servers…" : up ? "Pick a server above." : "No server is online right now. Try again in a minute.");
+    const total = servers.reduce((n, x) => n + (x.state === "on" ? x.online : 0), 0);
+    $("live").hidden = false;
+    $("liveText").textContent = total + (total === 1 ? " number" : " numbers") + " connected, " + up + " of " + servers.length + " servers online";
+  }
+  async function loadServers() {
+    let list = [];
+    try { list = await (await fetch("/servers.json", { cache: "no-store" })).json(); } catch {}
+    if (!Array.isArray(list) || !list.length) list = [{ name: "Server 1", url: "/" }];
+    servers = list.slice(0, 30).map((x, i) => ({ name: x.name || "Server " + (i + 1), base: norm(x.url), state: norm(x.url) === null ? "unset" : "chk", online: 0 }));
+    drawServers();
+    await Promise.all(servers.map(probe));
+    if (sel < 0 || servers[sel]?.state !== "on") {
+      let saved = -1; try { saved = +localStorage.getItem("srv"); } catch {}
+      sel = servers[saved]?.state === "on" ? saved : servers.findIndex((x) => x.state === "on");
+      base = sel >= 0 ? servers[sel].base : "";
+    }
+    drawServers();
+  }
+  loadServers();
+  setInterval(async () => { if (document.hidden || card.classList.contains("has-code")) return; await Promise.all(servers.map(probe)); drawServers(); }, 30000);
+
+  const road = (stage) => {
+    document.querySelectorAll("#road li").forEach((li) => {
+      const s = +li.dataset.s;
+      li.className = s < stage ? "done" : s === stage ? "now" : "";
+    });
+  };
+  const fail = (m) => { err.textContent = m; field.classList.toggle("err", !!m); };
+  const stop = () => { clearInterval(timer); clearInterval(poll); timer = poll = null; };
+  const reset = () => {
+    stop(); card.classList.remove("has-code", "is-done");
+    road(1); goBtn.disabled = false; goBtn.textContent = "Get pairing code"; num.focus();
+  };
+
+  // strip everything except digits while typing
+  num.addEventListener("input", () => { num.value = num.value.replace(/\D/g, ""); fail(""); });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const n = num.value.replace(/\D/g, "");
+    if (sel < 0) return fail("Pick a server that is online first.");
+    if (n.length < 7 || n.length > 15) return fail("Enter your full number with country code, for example 8801XXXXXXXXX.");
+    fail(""); goBtn.disabled = true; goBtn.textContent = "Getting your code…";
+    try {
+      const r = await fetch(base + "/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ number: n }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.ok) throw new Error(d.error || "Something went wrong. Check the number and try again.");
+      phone = n;
+      if (d.already) return connected(true);
+      showCode(d.code, d.expiresIn || 120);
+    } catch (x) {
+      fail(x instanceof TypeError ? "Could not reach this server. Pick another server and try again." : x.message);
+      goBtn.disabled = false; goBtn.textContent = "Get pairing code";
+    }
+  });
+
+  function showCode(code, seconds) {
+    rawCode = code.replace(/\W/g, "");
+    $("forNum").textContent = "For +" + phone + " on " + servers[sel].name;
+    const tiles = $("tiles"); tiles.innerHTML = "";
+    [...rawCode].forEach((ch, i) => {
+      const t = document.createElement("div");
+      t.className = "tile" + (i === 3 ? " gap" : "");
+      t.style.setProperty("--i", i); t.textContent = ch;
+      tiles.appendChild(t);
+    });
+    tiles.setAttribute("aria-label", "Pairing code " + [...rawCode].join(" "));
+    card.classList.add("has-code"); road(2);
+
+    let left = seconds; const total = seconds;
+    const tick = () => {
+      $("clock").textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+      $("barFill").style.transform = "scaleX(" + Math.max(left / total, 0) + ")";
+      if (left-- <= 0) expired();
+    };
+    tick(); timer = setInterval(tick, 1000);
+    poll = setInterval(check, 3000);
+  }
+
+  async function check() {
+    try {
+      const d = await (await fetch(base + "/api/status/" + phone)).json();
+      if (d.connected) connected(false);
+    } catch {}
+  }
+
+  function connected(already) {
+    stop(); road(4);
+    $("doneText").innerHTML = already
+      ? "+" + phone + " is already linked. Send <code>.menu</code> to see commands."
+      : "+" + phone + " is linked. Send <code>.menu</code> to see commands.";
+    card.classList.remove("has-code"); card.classList.add("is-done");
+  }
+
+  function expired() {
+    stop(); reset();
+    fail("That code expired. Get a new one.");
+  }
+
+  $("copyBtn").addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(rawCode); b.textContent = "Copied"; }
+    catch { b.textContent = rawCode; }
+    setTimeout(() => (b.textContent = "Copy code"), 1800);
+  });
+  $("againBtn").addEventListener("click", reset);
+  $("doneBtn").addEventListener("click", () => { num.value = ""; reset(); });
+
+  // live stats + optional community links
+  fetch("/api/stats").then((r) => r.json()).then((s) => {
+    if (!s.ok) return;
+    if (s.name) document.title = s.name + " — link your WhatsApp";
+    const links = $("links");
+    const safe = (u) => /^https?:\/\//i.test(u);
+    if (safe(s.telegram)) links.insertAdjacentHTML("beforeend", '<a href="' + encodeURI(s.telegram) + '" rel="noopener">Telegram</a>');
+    if (safe(s.channel)) links.insertAdjacentHTML("beforeend", '<a href="' + encodeURI(s.channel) + '" rel="noopener">WhatsApp channel</a>');
+  }).catch(() => {});
+})();
+</script>
+</body>
+</html>
