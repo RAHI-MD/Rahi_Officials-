@@ -10,7 +10,7 @@ export default async function initializeTelegramBot(manager) {
   const WA_CHANNEL_LINK = process.env.WA_CHANNEL_LINK || "https://whatsapp.com/channel/0029Vb9QiA32975HD6Oq4y17";
   const PAIR_COOLDOWN_MS = 30_000;
 
-  const BOT_TOKEN = process.env.BOT_TOKEN_TELEGRAM || process.env.BOT_TOKEN || "8948954517:AAEag_n9YxugdZ7It6hYJrLt4GxsbwFdbNA";
+  const BOT_TOKEN = process.env.BOT_TOKEN_TELEGRAM || process.env.BOT_TOKEN || "";
 
   if (!BOT_TOKEN) {
     console.warn("❌ [bot.js] BOT_TOKEN missing — Skipping Telegram bot.");
